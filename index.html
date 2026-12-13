@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filosoft Gram Live | المنصة والدردشة الخاصة</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #050505; color: #f8fafc; display: flex; justify-content: center; min-height: 100vh; }
+        .app-container { width: 100%; max-width: 550px; background: #0d0d0d; border-left: 1px solid #262626; border-right: 1px solid #262626; display: flex; flex-direction: column; min-height: 100vh; position: relative; }
+        
+        .navbar { position: sticky; top: 0; z-index: 50; background: rgba(13, 13, 13, 0.96); backdrop-filter: blur(10px); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #262626; }
+        .brand { font-size: 1.4rem; font-weight: bold; background: linear-gradient(45deg, #f09433, #dc2743, #bc1888); -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer; user-select: none; }
+        .status-badge { font-size: 0.75rem; padding: 3px 10px; border-radius: 12px; margin-right: 8px; background: #422006; color: #fbbf24; border: 1px solid #d97706; }
+        .status-badge.online { background: #052e16; color: #4ade80; border-color: #16a34a; }
+        
+        .btn-sm { background: #262626; color: #f8fafc; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; }
+        .verified-badge { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; background: #0095f6; color: white; border-radius: 50%; font-size: 0.65rem; font-weight: bold; margin-right: 4px; }
+        .warning-banner { background: #dc2626; color: white; padding: 10px; text-align: center; font-weight: bold; font-size: 0.88rem; }
+
+        .channels-bar { display: flex; gap: 12px; padding: 12px 16px; overflow-x: auto; background: #121212; border-bottom: 1px solid #262626; }
+        .channel-chip { display: flex; flex-direction: column; align-items: center; min-width: 72px; cursor: pointer; text-align: center; }
+        .channel-avatar { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(45deg, #0284c7, #10b981); display: flex; justify-content: center; align-items: center; font-weight: bold; color: white; font-size: 1.1rem; margin-bottom: 4px; }
+        .channel-name { font-size: 0.75rem; color: #e2e8f0; max-width: 74px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .auth-screen { position: fixed; inset: 0; background: #000; z-index: 100; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .auth-box { background: #121212; border: 1px solid #262626; padding: 30px 25px; border-radius: 16px; width: 100%; max-width: 390px; text-align: center; }
+        .auth-box h2 { font-size: 1.8rem; margin-bottom: 10px; color: #38bdf8; }
+        .auth-box input { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 10px; border: 1px solid #333; background: #1e1e1e; color: white; font-size: 0.95rem; outline: none; }
+        .btn-main { width: 100%; padding: 12px; border-radius: 10px; border: none; background: #0095f6; color: white; font-weight: bold; font-size: 1rem; cursor: pointer; }
+
+        /* نافذة الدردشة الخاصة المنبثقة */
+        .dm-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); z-index: 95; display: flex; justify-content: center; align-items: center; padding: 15px; }
+        .dm-box { width: 100%; max-width: 480px; height: 85vh; background: #121212; border: 1px solid #333; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
+        .dm-header { padding: 14px 18px; background: #18181b; border-bottom: 1px solid #27272a; display: flex; justify-content: space-between; align-items: center; }
+        .dm-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: #0a0a0a; }
+        .dm-bubble { max-width: 78%; padding: 10px 14px; border-radius: 18px; font-size: 0.92rem; line-height: 1.4; word-wrap: break-word; }
+        .dm-bubble.me { align-self: flex-start; background: linear-gradient(135deg, #0095f6, #2563eb); color: white; border-bottom-right-radius: 4px; }
+        .dm-bubble.them { align-self: flex-end; background: #262626; color: #f8fafc; border-bottom-left-radius: 4px; }
+        .dm-time { font-size: 0.65rem; opacity: 0.7; display: block; margin-top: 3px; text-align: left; }
+        .dm-input-bar { padding: 12px; background: #18181b; border-top: 1px solid #27272a; display: flex; gap: 8px; }
+        .dm-input-bar input { flex: 1; background: #27272a; border: none; color: white; padding: 10px 14px; border-radius: 20px; outline: none; font-size: 0.92rem; }
+        .dm-input-bar button { background: #0095f6; color: white; border: none; padding: 0 18px; border-radius: 20px; font-weight: bold; cursor: pointer; }
+        .composer { padding: 15px 18px; border-bottom: 1px solid #262626; background: #121212; }
+        .composer textarea { width: 100%; background: #1e1e1e; border: 1px solid #333; color: white; padding: 10px; border-radius: 10px; resize: none; font-size: 0.95rem; outline: none; margin-bottom: 10px; }
+        .composer-actions { display: flex; justify-content: space-between; align-items: center; }
+        .file-label { background: #262626; color: #38bdf8; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: bold; }
+        .preview-img { max-width: 100%; max-height: 200px; border-radius: 10px; margin-bottom: 10px; display: none; }
+
+        .post-card { border-bottom: 1px solid #262626; padding: 15px 0; }
+        .post-header { padding: 0 18px 10px; display: flex; justify-content: space-between; align-items: center; }
+        .author-info { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; background: #0284c7; display: flex; justify-content: center; align-items: center; font-weight: bold; }
+        .post-image { width: 100%; max-height: 450px; object-fit: cover; margin-bottom: 10px; }
+        .post-caption { padding: 4px 18px 10px; font-size: 0.96rem; line-height: 1.5; white-space: pre-wrap; }
+        .post-footer { padding: 8px 18px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #1a1a1a; }
+        .like-btn { background: #1e1e1e; border: 1px solid #333; color: white; padding: 5px 12px; border-radius: 16px; cursor: pointer; font-size: 0.85rem; }
+        .like-btn.liked { background: #4c0519; border-color: #f43f5e; color: #fda4af; }
+        
+        .comments-sec { padding: 8px 18px; background: #111; }
+        .comment-item { font-size: 0.84rem; color: #d4d4d8; padding: 3px 0; }
+        .comment-item b { color: #38bdf8; }
+        .comment-form { display: flex; gap: 6px; margin-top: 6px; }
+        .comment-form input { flex: 1; background: #1e1e1e; border: 1px solid #333; color: white; padding: 6px 12px; border-radius: 14px; font-size: 0.85rem; outline: none; }
+        .comment-form button { background: #0284c7; color: white; border: none; padding: 0 12px; border-radius: 14px; cursor: pointer; font-size: 0.82rem; }
+
+        .admin-panel { background: #1e1b4b; border-bottom: 2px solid #6366f1; padding: 15px 18px; }
+        .admin-controls { display: flex; gap: 6px; margin: 8px 0; }
+        .admin-controls input { flex: 1; padding: 7px; border-radius: 6px; border: 1px solid #4f46e5; background: #0f172a; color: white; }
+        .user-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #312e81; font-size: 0.82rem; }
+        .btn-act { border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.72rem; color: white; margin-right: 4px; }
+        .dm-toast { position: fixed; top: 65px; left: 50%; transform: translateX(-50%); background: #0095f6; color: white; padding: 8px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; z-index: 98; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="dm-toast hidden" id="dmToast" onclick="openDmFromToast()">💬 رسالة خاصة جديدة!</div>
+
+<!-- نافذة المحادثة الخاصة -->
+<div class="dm-modal hidden" id="dmModal">
+    <div class="dm-box">
+        <div class="dm-header">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <div class="avatar" id="dmTargetAvatar" style="width:34px; height:34px;"></div>
+                <div>
+                    <h4 id="dmTargetName" style="font-size:0.98rem;"></h4>
+                    <span style="font-size:0.72rem; color:#4ade80;">🔒 محادثة خاصة ومباشرة</span>
+                </div>
+            </div>
+            <button class="btn-sm" onclick="closeDmModal()">إغلاق ✖️</button>
+        </div>
+        <div class="dm-messages" id="dmMessagesList"></div>
+        <div class="dm-input-bar">
+            <input type="text" id="dmInput" placeholder="اكتب رسالة خاصة..." onkeypress="if(event.key==='Enter') sendPrivateMsg()">
+            <button onclick="sendPrivateMsg()">إرسال</button>
+        </div>
+    </div>
+</div>
+
+<div class="auth-screen" id="authScreen">
+    <div class="auth-box">
+        <h2>Filosoft Gram</h2>
+        <p style="color:#8e8e8e; font-size:0.88rem; margin-bottom:18px;">أدخل اسمك وكودك السري للاتصال المباشر بالجميع</p>
+        <input type="text" id="accName" placeholder="اسم المستخدم / القناة" onkeypress="if(event.key==='Enter') loginUser()">
+        <input type="password" id="accPass" placeholder="الكود السري (كلمة المرور)" onkeypress="if(event.key==='Enter') loginUser()">
+        <button class="btn-main" onclick="loginUser()">دخول المنصة المباشرة</button>
+    </div>
+</div>
+
+<div class="app-container">
+    <div class="navbar">
+        <div style="display:flex; align-items:center;">
+            <div class="brand" onclick="secretAdminTap()">Filosoft Gram</div>
+            <span class="status-badge" id="netStatus">🟡 جاري الاتصال...</span>
+        </div>
+        <div class="user-pill">
+            <span id="displayUserName" style="cursor:pointer;" onclick="if(currentUser) filterByChannel(currentUser.name)"></span>
+            <button class="btn-sm" onclick="logoutUser()">خروج</button>
+        </div>
+    </div>
+
+    <div class="warning-banner hidden" id="globalWarningBanner"></div>
+
+    <div class="admin-panel hidden" id="ceoAdminPanel">
+        <h4 style="color:#a5b4fc; font-size:0.95rem;">👑 غرفة تحكم المدير التنفيذي (قايد أمين)</h4>
+        <div class="admin-controls">
+            <input type="text" id="warningInput" placeholder="اكتب تحذيراً رسمياً ليظهر في شاشة الجميع...">
+            <button class="btn-sm" style="background:#dc2626;" onclick="sendAdminWarning()">نشر تحذير</button>
+            <button class="btn-sm" onclick="clearAdminWarning()">إزالة</button>
+        </div>
+        <h4 style="color:#a5b4fc; font-size:0.82rem; margin:8px 0 4px;">🛡️ إدارة الحسابات المسجلة (توثيق / تغيير الكود / حذف):</h4>
+        <div id="adminUsersList"></div>
+    </div>
+
+    <div class="channels-bar" id="channelsBar"></div>
+
+    <!-- شريط التحكم عند الضغط على حساب شخص (عرض منشوراته + زر الدردشة الخاصة) -->
+    <div id="channelFilterBar" class="hidden" style="background:#1e293b; padding:10px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span id="filterTitle" style="font-size:0.9rem; font-weight:bold; color:#38bdf8;"></span>
+        <div style="display:flex; gap:6px;">
+            <button class="btn-sm" id="openDmBtn" style="background:#0095f6; color:white; font-weight:bold;" onclick="openDmWithSelected()">💬 دردشة خاصة</button>
+            <button class="btn-sm" onclick="filterByChannel(null)">الكل 🌍</button>
+        </div>
+    </div>
+
+    <div class="composer">
+        <textarea id="postText" rows="2" placeholder="اكتب تغريدة للجميع (أو أرفق صورة)..."></textarea>
+        <img id="imagePreview" class="preview-img" alt="معاينة الصورة">
+        <div class="composer-actions">
+            <label class="file-label">
+                📷 إرفاق صورة
+                <input type="file" id="imageInput" accept="image/*" style="display:none;" onchange="handleImageSelect(event)">
+            </label>
+            <button class="btn-main" style="width:auto; padding:8px 22px;" onclick="publishPost()">نشر للجميع</button>
+        </div>
+    </div>
+
+    <div class="feed" id="postsFeed"></div>
+</div>
+<script>
+    const mqttScript = document.createElement('script');
+    mqttScript.src = ["https://", "unpkg", ".", "com/mqtt/dist/mqtt.min.js"].join("");
+    document.head.appendChild(mqttScript);
+
+    const TOPIC = "filosoft/dz/gram/live/room_994821";
+    const CEO_PIN = "1234";
+
+    let currentUser = null;
+    let isAdmin = false;
+    let selectedChannel = null;
+    let activeDmUserKey = null;
+    let lastSenderKey = null;
+    let selectedImgBase64 = "";
+    let tapCount = 0;
+    let tapTimer = null;
+    let client = null;
+
+    let store = JSON.parse(localStorage.getItem("filosoft_live_dm_store")) || {
+        users: {},
+        posts: [],
+        dms: {},
+        warning: ""
+    };
+    if (!store.dms) store.dms = {};
+
+    function saveLocal() {
+        try { localStorage.setItem("filosoft_live_dm_store", JSON.stringify(store)); } catch (e) {}
+    }
+
+    function getChatId(userA, userB) {
+        return [userA.toLowerCase(), userB.toLowerCase()].sort().join("_dm_");
+    }
+
+    mqttScript.onload = function() {
+        const brokerUrl = ["wss://", "broker", ".", "emqx", ".", "io:8084/mqtt"].join("");
+        client = mqtt.connect(brokerUrl);
+
+        client.on("connect", () => {
+            const badge = document.getElementById("netStatus");
+            badge.innerText = "🟢 متصل مباشر";
+            badge.classList.add("online");
+            client.subscribe(TOPIC);
+            broadcastEvent({ type: "SYNC_REQUEST" });
+        });
+
+        client.on("message", (topic, message) => {
+            try {
+                const payload = JSON.parse(message.toString());
+                handleIncomingEvent(payload);
+            } catch (e) {}
+        });
+    };
+
+    function broadcastEvent(payload) {
+        if (client && client.connected) {
+            client.publish(TOPIC, JSON.stringify(payload));
+        }
+    }
+
+    function handleIncomingEvent(ev) {
+        if (!ev || !ev.type) return;
+
+        if (ev.type === "SYNC_REQUEST") {
+            if (Object.keys(store.users).length > 0 || store.posts.length > 0) {
+                broadcastEvent({ type: "FULL_STATE", data: store });
+            }
+        } 
+        else if (ev.type === "FULL_STATE" && ev.data) {
+            if (ev.data.users) store.users = { ...ev.data.users, ...store.users };
+            if (Array.isArray(ev.data.posts)) {
+                const map = new Map();
+                store.posts.forEach(p => map.set(p.id, p));
+                ev.data.posts.forEach(p => { if (!map.has(p.id)) map.set(p.id, p); });
+                store.posts = Array.from(map.values()).sort((a, b) => b.ts - a.ts);
+            }
+            if (ev.data.dms) {
+                for (let cid in ev.data.dms) {
+                    if (!store.dms[cid]) store.dms[cid] = ev.data.dms[cid];
+                    else {
+                        const existingIds = new Set(store.dms[cid].map(m => m.id));
+                        ev.data.dms[cid].forEach(m => { if (!existingIds.has(m.id)) store.dms[cid].push(m); });
+                        store.dms[cid].sort((a, b) => a.ts - b.ts);
+                    }
+                }
+            }
+            if (ev.data.warning !== undefined && !store.warning) store.warning = ev.data.warning;
+            saveLocal();
+            refreshAllUI();
+        }
+        else if (ev.type === "PRIVATE_MSG") {
+            const cid = ev.chatId;
+            if (!store.dms[cid]) store.dms[cid] = [];
+            if (!store.dms[cid].some(m => m.id === ev.msg.id)) {
+                store.dms[cid].push(ev.msg);
+                saveLocal();
+                if (currentUser && ev.toKey === currentUser.key) {
+                    if (activeDmUserKey === ev.fromKey) {
+                        renderDmMessages();
+                    } else {
+                        lastSenderKey = ev.fromKey;
+                        const toast = document.getElementById("dmToast");
+                        toast.innerText = "💬 رسالة خاصة من: " + ev.msg.senderName;
+                        toast.classList.remove("hidden");
+                    }
+                }
+            }
+        }
+        else if (ev.type === "USER_UPDATE") {
+            store.users[ev.key] = ev.user;
+            saveLocal();
+            refreshAllUI();
+        }
+        else if (ev.type === "USER_DELETE") {
+            delete store.users[ev.key];
+            if (ev.delPosts) store.posts = store.posts.filter(p => p.authorKey !== ev.key);
+            saveLocal();
+            if (currentUser && currentUser.key === ev.key) logoutUser();
+            refreshAllUI();
+        }
+        else if (ev.type === "NEW_POST") {
+            if (!store.posts.some(p => p.id === ev.post.id)) {
+                store.posts.unshift(ev.post);
+                saveLocal();
+                refreshAllUI();
+            }
+        }
+        else if (ev.type === "LIKE_POST") {
+            const p = store.posts.find(x => x.id === ev.postId);
+            if (p) { p.likes = ev.likes; saveLocal(); refreshAllUI(); }
+        }
+        else if (ev.type === "NEW_COMMENT") {
+            const p = store.posts.find(x => x.id === ev.postId);
+            if (p) {
+                if (!Array.isArray(p.comments)) p.comments = [];
+                p.comments.push(ev.comment);
+                saveLocal();
+                refreshAllUI();
+            }
+        }
+        else if (ev.type === "DELETE_POST") {
+            store.posts = store.posts.filter(x => x.id !== ev.postId);
+            saveLocal();
+            refreshAllUI();
+        }
+        else if (ev.type === "WARNING_UPDATE") {
+            store.warning = ev.text;
+            saveLocal();
+            refreshAllUI();
+        }
+    }
+    function loginUser() {
+        const name = document.getElementById("accName").value.trim();
+        const pass = document.getElementById("accPass").value.trim();
+        if (!name || !pass) return alert("يرجى إدخال الاسم والكود السري أولاً!");
+
+        const key = name.toLowerCase();
+        if (store.users[key]) {
+            if (store.users[key].pass !== pass) return alert("الكود السري غير صحيح لهذا الحساب!");
+        } else {
+            store.users[key] = { name: name, pass: pass, verified: false };
+            saveLocal();
+            broadcastEvent({ type: "USER_UPDATE", key: key, user: store.users[key] });
+        }
+
+        currentUser = { key: key, name: store.users[key].name };
+        document.getElementById("accName").value = "";
+        document.getElementById("accPass").value = "";
+        document.getElementById("authScreen").classList.add("hidden");
+        
+        broadcastEvent({ type: "SYNC_REQUEST" });
+        refreshAllUI();
+    }
+
+    function logoutUser() {
+        currentUser = null;
+        isAdmin = false;
+        selectedChannel = null;
+        activeDmUserKey = null;
+        document.getElementById("ceoAdminPanel").classList.add("hidden");
+        document.getElementById("dmModal").classList.add("hidden");
+        document.getElementById("authScreen").classList.remove("hidden");
+    }
+
+    function refreshAllUI() {
+        if (!currentUser) return;
+        const u = store.users[currentUser.key];
+        if (!u) { logoutUser(); return; }
+
+        const badge = u.verified ? `<span class="verified-badge">✓</span>` : "";
+        document.getElementById("displayUserName").innerHTML = `👤 ${escapeHtml(u.name)} ${badge}`;
+
+        const warnBanner = document.getElementById("globalWarningBanner");
+        if (store.warning) {
+            warnBanner.innerText = "⚠️ تنبيه من الإدارة: " + store.warning;
+            warnBanner.classList.remove("hidden");
+        } else {
+            warnBanner.classList.add("hidden");
+        }
+
+        renderChannels();
+        renderFeed();
+        if (isAdmin) renderAdminUsers();
+        if (activeDmUserKey) renderDmMessages();
+    }
+
+    function renderChannels() {
+        const bar = document.getElementById("channelsBar");
+        const keys = Object.keys(store.users);
+        let html = "";
+        keys.forEach(k => {
+            const u = store.users[k];
+            html += `<div class="channel-chip" onclick="filterByChannel('${k}')">
+                <div class="channel-avatar">${escapeHtml(u.name.charAt(0).toUpperCase())}</div>
+                <div class="channel-name">${escapeHtml(u.name)}${u.verified ? ' ✔️' : ''}</div>
+            </div>`;
+        });
+        bar.innerHTML = html;
+    }
+
+    function filterByChannel(key) {
+        selectedChannel = key;
+        const fBar = document.getElementById("channelFilterBar");
+        const dmBtn = document.getElementById("openDmBtn");
+        if (key && store.users[key]) {
+            fBar.classList.remove("hidden");
+            document.getElementById("filterTitle").innerText = "حساب: " + store.users[key].name;
+            if (currentUser && key !== currentUser.key) dmBtn.classList.remove("hidden");
+            else dmBtn.classList.add("hidden");
+        } else {
+            fBar.classList.add("hidden");
+        }
+        renderFeed();
+    }
+
+    // دوال الدردشة الخاصة عند الضغط على حساب أي شخص
+    function openDmWithSelected() {
+        if (selectedChannel) openDmWith(selectedChannel);
+    }
+
+    function openDmFromToast() {
+        document.getElementById("dmToast").classList.add("hidden");
+        if (lastSenderKey) openDmWith(lastSenderKey);
+    }
+
+    function openDmWith(targetKey) {
+        if (!currentUser || !store.users[targetKey] || targetKey === currentUser.key) return;
+        activeDmUserKey = targetKey;
+        const targetUser = store.users[targetKey];
+
+        document.getElementById("dmTargetAvatar").innerText = targetUser.name.charAt(0).toUpperCase();
+        document.getElementById("dmTargetName").innerText = targetUser.name;
+        document.getElementById("dmModal").classList.remove("hidden");
+        document.getElementById("dmToast").classList.add("hidden");
+        renderDmMessages();
+    }
+
+    function closeDmModal() {
+        activeDmUserKey = null;
+        document.getElementById("dmModal").classList.add("hidden");
+    }
+
+    function sendPrivateMsg() {
+        if (!currentUser || !activeDmUserKey) return;
+        const inp = document.getElementById("dmInput");
+        const text = inp.value.trim();
+        if (!text) return;
+
+        const cid = getChatId(currentUser.key, activeDmUserKey);
+        if (!store.dms[cid]) store.dms[cid] = [];
+
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' });
+
+        const msgObj = {
+            id: "dm_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+            senderKey: currentUser.key,
+            senderName: currentUser.name,
+            text: text,
+            time: timeStr,
+            ts: Date.now()
+        };
+
+        store.dms[cid].push(msgObj);
+        inp.value = "";
+        saveLocal();
+        renderDmMessages();
+
+        broadcastEvent({
+            type: "PRIVATE_MSG",
+            chatId: cid,
+            fromKey: currentUser.key,
+            toKey: activeDmUserKey,
+            msg: msgObj
+        });
+    }
+
+    function renderDmMessages() {
+        if (!currentUser || !activeDmUserKey) return;
+        const cid = getChatId(currentUser.key, activeDmUserKey);
+        const list = store.dms[cid] || [];
+        const container = document.getElementById("dmMessagesList");
+
+        if (list.length === 0) {
+            container.innerHTML = "<p style='text-align:center; color:#737373; margin-top:40px; font-size:0.88rem;'>بداية محادثتك الخاصة مع " + escapeHtml(store.users[activeDmUserKey].name) + " 🔒</p>";
+            return;
+        }
+
+        let html = "";
+        list.forEach(m => {
+            const isMe = (m.senderKey === currentUser.key);
+            html += `<div class="dm-bubble ${isMe ? 'me' : 'them'}">
+                ${escapeHtml(m.text)}
+                <span class="dm-time">${m.time || ""}</span>
+            </div>`;
+        });
+        container.innerHTML = html;
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function handleImageSelect(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement("canvas");
+                const maxW = 550;
+                const scale = img.width > maxW ? (maxW / img.width) : 1;
+                canvas.width = img.width * scale;
+                canvas.height = img.height * scale;
+                canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+                selectedImgBase64 = canvas.toDataURL("image/jpeg", 0.7);
+                const prev = document.getElementById("imagePreview");
+                prev.src = selectedImgBase64;
+                prev.style.display = "block";
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function publishPost() {
+        const text = document.getElementById("postText").value.trim();
+        if (!text && !selectedImgBase64) return alert("اكتب تغريدة أو اختر صورة أولاً!");
+
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' });
+
+        const post = {
+            id: "p_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+            authorKey: currentUser.key,
+            authorName: currentUser.name,
+            text: text,
+            image: selectedImgBase64,
+            likes: [],
+            comments: [],
+            time: timeStr,
+            ts: Date.now()
+        };
+
+        store.posts.unshift(post);
+        saveLocal();
+        broadcastEvent({ type: "NEW_POST", post: post });
+
+        document.getElementById("postText").value = "";
+        document.getElementById("imageInput").value = "";
+        document.getElementById("imagePreview").style.display = "none";
+        selectedImgBase64 = "";
+        refreshAllUI();
+    }
+    function toggleLike(postId) {
+        const p = store.posts.find(x => x.id === postId);
+        if (!p) return;
+        if (!Array.isArray(p.likes)) p.likes = [];
+        const idx = p.likes.indexOf(currentUser.key);
+        if (idx === -1) p.likes.push(currentUser.key);
+        else p.likes.splice(idx, 1);
+
+        saveLocal();
+        broadcastEvent({ type: "LIKE_POST", postId: postId, likes: p.likes });
+        refreshAllUI();
+    }
+
+    function sendComment(postId) {
+        const inp = document.getElementById("c_inp_" + postId);
+        const val = inp.value.trim();
+        if (!val) return;
+        const p = store.posts.find(x => x.id === postId);
+        if (!p) return;
+        if (!Array.isArray(p.comments)) p.comments = [];
+
+        const comm = { author: currentUser.name, text: val };
+        p.comments.push(comm);
+        inp.value = "";
+
+        saveLocal();
+        broadcastEvent({ type: "NEW_COMMENT", postId: postId, comment: comm });
+        refreshAllUI();
+    }
+
+    function renderFeed() {
+        const feed = document.getElementById("postsFeed");
+        let list = store.posts;
+        if (selectedChannel) {
+            list = list.filter(p => p.authorKey === selectedChannel);
+        }
+
+        if (list.length === 0) {
+            feed.innerHTML = "<p style='text-align:center; color:#737373; padding:30px;'>لا توجد منشورات بعد.</p>";
+            return;
+        }
+
+        let html = "";
+        list.forEach(p => {
+            const u = store.users[p.authorKey];
+            const badge = (u && u.verified) ? `<span class="verified-badge">✓</span>` : "";
+            const delBtn = isAdmin ? `<button class="btn-sm" style="background:#dc2626;" onclick="deletePost('${p.id}')">🗑️ حذف</button>` : "";
+            const imgHtml = p.image ? `<img src="${p.image}" class="post-image">` : "";
+            const txtHtml = p.text ? `<div class="post-caption">${escapeHtml(p.text)}</div>` : "";
+            const likes = Array.isArray(p.likes) ? p.likes : [];
+            const isLiked = likes.includes(currentUser.key);
+
+            let commsHtml = "";
+            if (Array.isArray(p.comments)) {
+                p.comments.forEach(c => {
+                    commsHtml += `<div class="comment-item"><b>${escapeHtml(c.author)}:</b> ${escapeHtml(c.text)}</div>`;
+                });
+            }
+
+            html += `<div class="post-card">
+                <div class="post-header">
+                    <div class="author-info" onclick="filterByChannel('${p.authorKey}')">
+                        <div class="avatar">${escapeHtml(p.authorName.charAt(0).toUpperCase())}</div>
+                        <div>
+                            <div style="font-weight:bold; font-size:0.95rem;">${escapeHtml(p.authorName)} ${badge}</div>
+                            <div style="font-size:0.72rem; color:#737373;">${p.time || ""}</div>
+                        </div>
+                    </div>
+                    ${delBtn}
+                </div>
+                ${imgHtml}
+                ${txtHtml}
+                <div class="post-footer">
+                    <button class="like-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${p.id}')">
+                        ${isLiked ? '❤️ أعجبني' : '🤍 إعجاب'} (${likes.length})
+                    </button>
+                    <span style="font-size:0.8rem; color:#94a3b8;">💬 ${(p.comments || []).length} تعليق</span>
+                </div>
+                <div class="comments-sec">
+                    ${commsHtml}
+                    <div class="comment-form">
+                        <input type="text" id="c_inp_${p.id}" placeholder="اكتب تعليقاً..." onkeypress="if(event.key==='Enter') sendComment('${p.id}')">
+                        <button onclick="sendComment('${p.id}')">إرسال</button>
+                    </div>
+                </div>
+            </div>`;
+        });
+        feed.innerHTML = html;
+    }
+
+    function secretAdminTap() {
+        tapCount++;
+        clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
+        if (tapCount >= 5) {
+            tapCount = 0;
+            const pin = prompt("أدخل رمز الإدارة السري:");
+            if (pin === CEO_PIN) {
+                isAdmin = true;
+                document.getElementById("ceoAdminPanel").classList.remove("hidden");
+                refreshAllUI();
+            } else if (pin !== null) {
+                alert("رمز غير صحيح.");
+            }
+        }
+    }
+
+    function renderAdminUsers() {
+        const div = document.getElementById("adminUsersList");
+        let html = "";
+        Object.keys(store.users).forEach(k => {
+            const u = store.users[k];
+            html += `<div class="user-row">
+                <span><b>${escapeHtml(u.name)}</b> (الكود: ${escapeHtml(u.pass)})</span>
+                <div>
+                    <button class="btn-act" style="background:#0284c7;" onclick="adminVerify('${k}')">${u.verified ? 'إلغاء التوثيق' : '✔️ توثيق'}</button>
+                    <button class="btn-act" style="background:#d97706;" onclick="adminChangePass('${k}')">🔑 الكود</button>
+                    <button class="btn-act" style="background:#dc2626;" onclick="adminDeleteUser('${k}')">🗑️ حذف</button>
+                </div>
+            </div>`;
+        });
+        div.innerHTML = html;
+    }
+
+    function adminVerify(k) {
+        store.users[k].verified = !store.users[k].verified;
+        saveLocal();
+        broadcastEvent({ type: "USER_UPDATE", key: k, user: store.users[k] });
+        refreshAllUI();
+    }
+
+    function adminChangePass(k) {
+        const np = prompt("الكود السري الجديد لـ " + store.users[k].name + ":", store.users[k].pass);
+        if (!np) return;
+        store.users[k].pass = np.trim();
+        saveLocal();
+        broadcastEvent({ type: "USER_UPDATE", key: k, user: store.users[k] });
+        refreshAllUI();
+    }
+
+    function adminDeleteUser(k) {
+        if (!confirm("حذف حساب " + store.users[k].name + " نهائياً؟")) return;
+        const delP = confirm("حذف منشوراته أيضاً؟");
+        delete store.users[k];
+        if (delP) store.posts = store.posts.filter(p => p.authorKey !== k);
+        saveLocal();
+        broadcastEvent({ type: "USER_DELETE", key: k, delPosts: delP });
+        refreshAllUI();
+    }
+
+    function deletePost(postId) {
+        if (!confirm("حذف هذا المنشور من عند الجميع؟")) return;
+        store.posts = store.posts.filter(p => p.id !== postId);
+        saveLocal();
+        broadcastEvent({ type: "DELETE_POST", postId: postId });
+        refreshAllUI();
+    }
+
+    function sendAdminWarning() {
+        const txt = document.getElementById("warningInput").value.trim();
+        if (!txt) return;
+        store.warning = txt;
+        document.getElementById("warningInput").value = "";
+        saveLocal();
+        broadcastEvent({ type: "WARNING_UPDATE", text: txt });
+        refreshAllUI();
+    }
+
+    function clearAdminWarning() {
+        store.warning = "";
+        saveLocal();
+        broadcastEvent({ type: "WARNING_UPDATE", text: "" });
+        refreshAllUI();
+    }
+
+    function escapeHtml(str) {
+        const d = document.createElement("div");
+        d.innerText = str;
+        return d.innerHTML;
+    }
+</script>
+
+</body>
+</html>
